@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fish Bone Interactive</title>
+<style>
+html,body{
+  margin:0;
+  overflow:hidden;
+  background:#f4f4ef;
+  touch-action:none;
+}
+canvas{display:block;}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resize();
+addEventListener("resize", resize);
+
+let mouse = {
+  x: innerWidth/2,
+  y: innerHeight/2
+};
+
+addEventListener("mousemove", e=>{
+  mouse.x=e.clientX;
+  mouse.y=e.clientY;
+});
+
+addEventListener("touchmove", e=>{
+  mouse.x=e.touches[0].clientX;
+  mouse.y=e.touches[0].clientY;
+},{passive:false});
+
+const pts=[];
+const total=60;
+
+for(let i=0;i<total;i++){
+  pts.push({x:mouse.x,y:mouse.y});
+}
+
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  pts[0].x += (mouse.x-pts[0].x)*0.25;
+  pts[0].y += (mouse.y-pts[0].y)*0.25;
+
+  for(let i=1;i<total;i++){
+    let p=pts[i];
+    let prev=pts[i-1];
+    p.x += (prev.x-p.x)*0.35;
+    p.y += (prev.y-p.y)*0.35;
+  }
+
+  // spine
+  ctx.strokeStyle="black";
+  ctx.lineWidth=4;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x,pts[0].y);
+  for(let p of pts){
+    ctx.lineTo(p.x,p.y);
+  }
+  ctx.stroke();
+
+  // feathers / ribs
+  for(let i=3;i<total;i++){
+    let p=pts[i];
+    let prev=pts[i-1];
+
+    let dx=p.x-prev.x;
+    let dy=p.y-prev.y;
+    let ang=Math.atan2(dy,dx);
+
+    let len=(total-i)*1.3 + 8;
+
+    let fx=Math.cos(ang+Math.PI/2)*len;
+    let fy=Math.sin(ang+Math.PI/2)*len;
+
+    ctx.lineWidth=2;
+
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);
+    ctx.quadraticCurveTo(
+      p.x+fx*0.5,
+      p.y+fy*0.5,
+      p.x+fx,
+      p.y+fy
+    );
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(p.x,p.y);
+    ctx.quadraticCurveTo(
+      p.x-fx*0.5,
+      p.y-fy*0.5,
+      p.x-fx,
+      p.y-fy
+    );
+    ctx.stroke();
+  }
+
+  // head
+  ctx.fillStyle="black";
+  ctx.beginPath();
+  ctx.arc(pts[0].x,pts[0].y,12,0,Math.PI*2);
+  ctx.fill();
+
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
